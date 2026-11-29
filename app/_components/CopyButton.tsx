@@ -29,7 +29,13 @@ export default function CopyButton({
       variant="secondary"
       size="sm"
       onClick={async () => {
-        await navigator.clipboard.writeText(value);
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          // Clipboard API is unavailable on insecure origins or when the
+          // browser denies permission — fail quietly instead of throwing.
+          return;
+        }
         setCopied(true);
         if (timeoutRef.current) clearTimeout(timeoutRef.current);
         timeoutRef.current = setTimeout(() => setCopied(false), 1500);

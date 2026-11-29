@@ -20,12 +20,22 @@ export default async function AdminPage() {
   }
 
   const supabase = createSupabaseServerClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("parties")
     .select(
       "id, token, note, transport, responded_at, guests(id, name, attending, allergy_tags, allergy_note)",
     )
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
+    // Same stable guest order as the RSVP page (see getPartyByToken).
+    .order("created_at", { referencedTable: "guests", ascending: true })
+    .order("id", { referencedTable: "guests", ascending: true });
+
+  // Don't render a failed load as an empty guest list — that would look
+  // like every party had been deleted.
+  if (error) {
+    throw new Error(error.message);
+  }
 
   const parties = (data ?? []) as Party[];
   const allGuests = parties.flatMap((party) => party.guests);

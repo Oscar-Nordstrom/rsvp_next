@@ -18,12 +18,17 @@ function sessionToken() {
   return createHash("sha256").update(getAdminPassword()).digest("hex");
 }
 
-export function verifyAdminPassword(password: string) {
-  const expected = Buffer.from(getAdminPassword());
-  const actual = Buffer.from(password);
-  return (
-    expected.length === actual.length && timingSafeEqual(expected, actual)
+// Compares fixed-length digests so neither the result nor the timing
+// leaks anything (including the password's length).
+function safeEqual(a: string, b: string) {
+  return timingSafeEqual(
+    createHash("sha256").update(a).digest(),
+    createHash("sha256").update(b).digest(),
   );
+}
+
+export function verifyAdminPassword(password: string) {
+  return safeEqual(password, getAdminPassword());
 }
 
 export async function createAdminSession() {
@@ -44,5 +49,6 @@ export async function destroyAdminSession() {
 
 export async function isAdmin() {
   const cookieStore = await cookies();
-  return cookieStore.get(COOKIE_NAME)?.value === sessionToken();
+  const value = cookieStore.get(COOKIE_NAME)?.value;
+  return typeof value === "string" && safeEqual(value, sessionToken());
 }

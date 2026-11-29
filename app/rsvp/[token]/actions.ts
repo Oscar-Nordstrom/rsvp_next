@@ -3,7 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isRsvpLocked } from "@/lib/wedding";
-import { ALLERGY_TAGS, type AllergyTag } from "@/lib/types";
+import { ALLERGY_OTHER_TAG, ALLERGY_TAGS, type AllergyTag } from "@/lib/types";
+
+// Mirror the form's `maxLength`s so a crafted request can't store
+// arbitrarily large text.
+const MAX_NOTE_LENGTH = 500;
+const MAX_ALLERGY_NOTE_LENGTH = 200;
+
+function cleanText(value: FormDataEntryValue | null, maxLength: number) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().slice(0, maxLength).trim();
+  return trimmed || null;
+}
 
 function isAllergyTag(value: string): value is AllergyTag {
   return (ALLERGY_TAGS as readonly string[]).includes(value);
@@ -33,18 +44,23 @@ export async function submitRsvp(formData: FormData) {
   // lookup and the authorization check. We also only ever touch guest ids
   // that actually belong to this party, so a crafted guestIds field can't
   // reach into another party's guests.
-  const { data: party } = await supabase
+  const { data: party, error: partyLookupError } = await supabase
     .from("parties")
     .select("id, guests(id)")
     .eq("token", token)
-    .single();
+    .maybeSingle();
 
+  if (partyLookupError) {
+    throw new Error(partyLookupError.message);
+  }
   if (!party) {
     throw new Error("Could not find that invite");
   }
 
   const ownGuestIds = new Set(party.guests.map((g: { id: string }) => g.id));
-  const submittedIds = guestIds.split(",").filter((id) => ownGuestIds.has(id));
+  const submittedIds = [
+    ...new Set(guestIds.split(",").filter((id) => ownGuestIds.has(id))),
+  ];
 
   if (submittedIds.length === 0) {
     throw new Error("Missing RSVP answer");
@@ -58,18 +74,27 @@ export async function submitRsvp(formData: FormData) {
     const attending = attendingRaw === "true";
 
     const tags = attending
-      ? formData.getAll(`allergyTags__${id}`).filter((value): value is string => typeof value === "string" && isAllergyTag(value))
+      ? [
+          ...new Set(
+            formData
+              .getAll(`allergyTags__${id}`)
+              .filter(
+                (value): value is AllergyTag =>
+                  typeof value === "string" && isAllergyTag(value),
+              ),
+          ),
+        ]
       : [];
-    const otherNote = formData.get(`allergyOther__${id}`);
+    // The free-text field only exists in the form while "Annat" is ticked.
+    const otherNote = tags.includes(ALLERGY_OTHER_TAG)
+      ? cleanText(formData.get(`allergyOther__${id}`), MAX_ALLERGY_NOTE_LENGTH)
+      : null;
 
     return {
       id,
       attending,
       allergy_tags: tags,
-      allergy_note:
-        attending && typeof otherNote === "string" && otherNote.trim()
-          ? otherNote.trim()
-          : null,
+      allergy_note: otherNote,
     };
   });
 
@@ -92,7 +117,7 @@ export async function submitRsvp(formData: FormData) {
   const { error: partyError } = await supabase
     .from("parties")
     .update({
-      note: typeof note === "string" && note.trim() ? note.trim() : null,
+      note: cleanText(note, MAX_NOTE_LENGTH),
       transport:
         transportRaw === "true" ? true : transportRaw === "false" ? false : null,
       responded_at: new Date().toISOString(),

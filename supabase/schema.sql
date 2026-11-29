@@ -5,7 +5,11 @@
 -- `parties` row is the invite itself (keyed by `token`), and each party has
 -- any number of named `guests`, each with their own attending status and
 -- allergy tags.
-drop table if exists guests;
+--
+-- DANGER: the line below deletes every guest and RSVP answer. It was only
+-- needed for the one-time migration from the old schema; it's commented out
+-- so re-running this file on a live database can't wipe real responses.
+-- drop table if exists guests;
 
 create table if not exists parties (
   id uuid primary key default gen_random_uuid(),

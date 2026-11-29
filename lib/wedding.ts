@@ -1,9 +1,16 @@
-export const Deadline = new Date("2027-05-05"); 
+// The last day guests can answer, inclusive: answers lock at the end of
+// this day in Swedish time (CEST, UTC+2, in May). A bare "2027-05-05" would be
+// UTC midnight — i.e. 02:00 on the deadline day in Sweden — locking guests out
+// of the very day we tell them is the last one.
+export const Deadline = new Date("2027-05-05T23:59:59.999+02:00");
+// Pinned to Swedish time so the server (often UTC) and every visitor's
+// browser render the same date.
 export const DeadlineString = Deadline.toLocaleDateString("sv-SE", {
   weekday: "long",
   year: "numeric",
   month: "long",
   day: "numeric",
+  timeZone: "Europe/Stockholm",
 });
 
 export const weddingDetails = {
@@ -78,6 +85,12 @@ export const text = {
     lockedNoAnswer:
       "Svarsperioden har stängt. Kontakta oss direkt om du behöver svara.",
   },
+  error: {
+    title: "Något gick fel",
+    message:
+      "Vi kunde inte slutföra det just nu. Försök igen om en liten stund.",
+    retry: "Försök igen",
+  },
   form: {
     attendingYes: "Ja, kommer!",
     attendingNo: "Kan inte komma",
@@ -91,5 +104,5 @@ export const text = {
 };
 
 export function isRsvpLocked() {
-  return Date.now() > new Date(Deadline).getTime();
+  return Date.now() > Deadline.getTime();
 }

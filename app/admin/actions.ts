@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { destroyAdminSession, isAdmin } from "@/lib/admin/auth";
 import { generateGuestToken } from "@/lib/guests/token";
+import { MAX_PARTY_SIZE } from "@/lib/guests/party";
 
 async function requireAdmin() {
   if (!(await isAdmin())) {
@@ -24,6 +25,9 @@ export async function addParty(formData: FormData) {
   if (names.length === 0) {
     throw new Error("At least one guest name is required");
   }
+  if (names.length > MAX_PARTY_SIZE) {
+    throw new Error(`A party can have at most ${MAX_PARTY_SIZE} guests`);
+  }
 
   const supabase = createSupabaseServerClient();
 
@@ -37,11 +41,23 @@ export async function addParty(formData: FormData) {
       .single();
 
     if (!error && party) {
+      // Rows inserted in one statement would all share the same `now()`, so
+      // give each guest a distinct, increasing `created_at`. Guests are
+      // listed in that order, keeping the first-entered name first (it's
+      // the one the RSVP page greets).
+      const base = Date.now();
       const { error: guestsError } = await supabase.from("guests").insert(
-        names.map((name) => ({ party_id: party.id, name })),
+        names.map((name, index) => ({
+          party_id: party.id,
+          name,
+          created_at: new Date(base + index).toISOString(),
+        })),
       );
 
       if (guestsError) {
+        // The two inserts aren't one transaction: roll back the party so a
+        // failure doesn't leave an empty invite with a live code behind.
+        await supabase.from("parties").delete().eq("id", party.id);
         throw new Error(guestsError.message);
       }
 
