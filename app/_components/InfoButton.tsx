@@ -8,16 +8,19 @@ import { text } from "@/lib/wedding";
 
 interface InfoButtonProps {
   label: ReactNode;
+  /** Short line under the label saying what the popup contains. */
+  description?: ReactNode;
   title: string;
   children: ReactNode;
   className?: string;
 }
 
-// A soft, pill-shaped trigger with a leading "info" badge — visually
-// distinct from the site's outlined secondary buttons (Save/Remove/etc.)
-// so it reads as "opens more details" rather than "performs an action".
+// A card-style trigger matching the page's other cards (same rounded border
+// as the guest cards, display-font heading), with a gold arrow so it reads
+// as "opens more details" rather than "performs an action".
 export default function InfoButton({
   label,
+  description,
   title,
   children,
   className,
@@ -26,20 +29,29 @@ export default function InfoButton({
 
   return (
     <>
-      <Button
+      <button
         type="button"
-        variant="secondary"
-        className={`inline-flex items-center gap-2 bg-surface-hover ${className ?? ""}`}
+        aria-haspopup="dialog"
         onClick={() => setOpen(true)}
+        className={`group flex w-full items-center gap-4 rounded-xl border border-border p-4 text-left transition duration-200 hover:border-gold/60 hover:bg-surface-hover active:scale-[0.99] ${className ?? ""}`}
       >
+        <span className="flex-1">
+          <span className="block font-display text-lg font-semibold text-foreground">
+            {label}
+          </span>
+          {description && (
+            <span className="mt-0.5 block text-sm text-muted">
+              {description}
+            </span>
+          )}
+        </span>
         <span
           aria-hidden
-          className="flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-[10px] font-semibold text-background"
+          className="text-xl text-gold transition-transform duration-200 group-hover:translate-x-0.5"
         >
-          i
+          →
         </span>
-        {label}
-      </Button>
+      </button>
 
       <Dialog open={open} onOpenChange={setOpen} title={title}>
         <div className="mt-4 flex flex-col gap-2 text-sm text-muted">

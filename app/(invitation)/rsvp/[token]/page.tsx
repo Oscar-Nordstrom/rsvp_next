@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { weddingDetails, isRsvpLocked, DeadlineSentence, text } from "@/lib/wedding";
+import { isRsvpLocked, DeadlineSentence, text } from "@/lib/wedding";
 import { getPartyByToken } from "@/lib/guests/data";
 import { submitRsvp } from "./actions";
 import RsvpForm from "./RsvpForm";
 import InfoButton from "@/app/_components/InfoButton";
+import WeddingDetails from "@/app/_components/WeddingDetails";
 import PageTransition from "@/app/_components/PageTransition";
 import { isPlausibleToken } from "@/lib/guests/token";
 import { canAttempt, recordFailure } from "@/lib/rateLimit";
@@ -58,44 +59,13 @@ export default async function RsvpPage({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3 text-sm">
-          <InfoButton label={text.rsvp.detailsButton} title={text.rsvp.detailsTitle}>
-            {[
-              [text.rsvp.dateLabel, weddingDetails.datum],
-              [text.rsvp.dressCodeLabel, weddingDetails.tema],
-              [text.rsvp.childrenLabel, weddingDetails.children],
-              [text.rsvp.giftLabel, weddingDetails.gift],
-              [text.rsvp.speachLabel, weddingDetails.speach],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <div className="font-medium text-foreground">{label}</div>
-                <div className="text-muted">{value}</div>
-              </div>
-            ))}
-            <div className="flex flex-col gap-3">
-              <div className="font-medium text-foreground">{text.rsvp.scheduleLabel}</div>
-              {weddingDetails.schema.map((stop, index) => (
-                <div key={index}>
-                  <div className="font-medium text-foreground">
-                    {stop.tid} · {stop.plats}
-                  </div>
-                  <div className="text-muted">{stop.beskrivning}</div>
-                  {"adress" in stop && stop.adress && (
-                    <div className="text-muted">{stop.adress}</div>
-                  )}
-                  {"länk" in stop && stop.länk && (
-                    <a
-                      href={stop.länk}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-foreground underline underline-offset-2"
-                    >
-                      {text.rsvp.showOnMap}
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
+        <div>
+          <InfoButton
+            label={text.rsvp.detailsButton}
+            description={text.rsvp.detailsButtonDescription}
+            title={text.rsvp.detailsTitle}
+          >
+            <WeddingDetails />
           </InfoButton>
         </div>
 
@@ -103,32 +73,36 @@ export default async function RsvpPage({
           token={token}
           guests={party.guests}
           defaultNote={party.note}
-          defaultTransport={party.transport}
           locked={locked}
           action={submitRsvp}
         />
 
         {hasResponded && (
-          <div className="rounded-xl border border-border bg-surface-hover p-4">
-            <p className="text-lg font-semibold text-foreground">{text.rsvp.summaryTitle}</p>
-            <ul className="mt-1 flex flex-col gap-0.5">
+          // Same card and row style as the guest cards and the details
+          // popup, so the confirmation reads as part of the invitation.
+          <section className="rounded-xl border border-border p-4">
+            <h2 className="font-display text-lg font-semibold text-foreground">
+              {text.rsvp.summaryTitle}
+            </h2>
+            <dl className="mt-3 divide-y divide-border border-y border-border">
               {party.guests.map((guest) => (
-                <li key={guest.id} className="text-sm text-muted">
-                  {guest.name}: {guestStatus(guest.attending)}
-                </li>
+                <div
+                  key={guest.id}
+                  className="flex items-baseline justify-between gap-4 py-2.5"
+                >
+                  <dt className="text-foreground">{guest.name}</dt>
+                  <dd className="text-right text-sm text-muted">
+                    {guestStatus(guest.attending)}
+                  </dd>
+                </div>
               ))}
-            </ul>
-            {party.transport !== null && (
-              <p className="mt-1 text-sm text-muted">
-                {text.rsvp.transportLabel}: {party.transport ? text.rsvp.yes : text.rsvp.no}
-              </p>
-            )}
-            <p className="mt-2 text-sm text-muted">
+            </dl>
+            <p className="mt-3 text-sm text-subtle">
               {locked
                 ? text.rsvp.lockedAfterAnswer
                 : text.rsvp.canChangeAnswer}
             </p>
-          </div>
+          </section>
         )}
 
         {!hasResponded && locked && (

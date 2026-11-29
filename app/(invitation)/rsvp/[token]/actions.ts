@@ -29,7 +29,6 @@ export async function submitRsvp(formData: FormData) {
 
   const token = formData.get("token");
   const note = formData.get("note");
-  const transportRaw = formData.get("transport");
   const guestIds = formData.get("guestIds");
 
   if (typeof token !== "string" || !isPlausibleToken(token)) {
@@ -54,7 +53,7 @@ export async function submitRsvp(formData: FormData) {
   // reach into another party's guests.
   const { data: party, error: partyLookupError } = await supabase
     .from("parties")
-    .select("id, guests(id)")
+    .select("id, transport, guests(id)")
     .eq("token", token)
     .maybeSingle();
 
@@ -109,8 +108,9 @@ export async function submitRsvp(formData: FormData) {
 
   const partyFields = {
     note: cleanText(note, MAX_NOTE_LENGTH),
-    transport:
-      transportRaw === "true" ? true : transportRaw === "false" ? false : null,
+    // The transport question was removed from the form. Pass the stored
+    // value straight through so resubmitting never erases an earlier answer.
+    transport: party.transport as boolean | null,
   };
 
   // One transaction that locks the party row (see `submit_rsvp` in
