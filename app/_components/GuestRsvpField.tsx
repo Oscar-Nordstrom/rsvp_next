@@ -53,17 +53,33 @@ export default function GuestRsvpField({
         </Button>
       </div>
 
-      {/* Hidden rather than unmounted while "not attending" is picked, so
+      {/* Collapsed rather than unmounted while "not attending" is picked, so
           toggling the answer back doesn't throw away allergy choices the
-          guest just made. (The server ignores allergies for non-attendees.) */}
-      <div hidden={attending !== true}>
-        <AllergyPicker
-          name={`allergyTags__${guest.id}`}
-          otherFieldName={`allergyOther__${guest.id}`}
-          defaultValue={guest.allergy_tags}
-          defaultOtherValue={guest.allergy_note}
-          disabled={locked}
-        />
+          guest just made (the server ignores allergies for non-attendees).
+          The 0fr→1fr grid row animates the height; `inert` keeps the
+          collapsed fields out of the tab order and screen readers.
+          Margins: when collapsed, -mt-3 cancels the parent's gap so no
+          empty space is left; when open, the -1 margins offset the inner
+          p-1, which only exists so focus rings aren't clipped. */}
+      <div
+        inert={attending !== true}
+        className={`-mx-1 grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out ${
+          attending === true
+            ? "-my-1 grid-rows-[1fr] opacity-100"
+            : "-mt-3 mb-0 grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="p-1">
+            <AllergyPicker
+              name={`allergyTags__${guest.id}`}
+              otherFieldName={`allergyOther__${guest.id}`}
+              defaultValue={guest.allergy_tags}
+              defaultOtherValue={guest.allergy_note}
+              disabled={locked}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

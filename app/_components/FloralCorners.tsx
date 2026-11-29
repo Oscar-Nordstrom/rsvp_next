@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 
 // Watercolor-and-gold foliage to match the printed invitation: sage leaves,
 // gold-leaf leaves, gold outline leaves, eucalyptus and small berries.
@@ -228,26 +228,46 @@ function Sprig({ className }: { className: string }) {
 // from the screen edges, which hide where the stems begin. From `sm` up the
 // foliage bursts outward from behind the corners so the card hides the stem
 // ends instead.
+// The card fades in first, then the foliage drifts in around it; pages put
+// `stagger` on their content so it rises in just after the card appears.
 export default function FloralFrame({
   children,
   className = "",
+  wide = false,
 }: {
   children: ReactNode;
   className?: string;
+  /** Wider card for dense pages like the admin guest list. */
+  wide?: boolean;
 }) {
   return (
     <div className="flex min-h-dvh flex-1 flex-col overflow-hidden p-3 sm:justify-center sm:px-8 sm:py-32">
       <FloralDefs />
-      <div className="relative mx-auto flex w-full max-w-xl flex-1 flex-col sm:flex-none">
-        <Sprig className="bottom-[calc(100%-40px)] right-[calc(100%-40px)] hidden rotate-180 sm:block" />
-        <Sprig className="left-[calc(100%-40px)] top-[calc(100%-40px)] hidden sm:block" />
-        <div
-          className={`relative flex flex-1 flex-col border-[3px] border-gold bg-surface px-5 py-20 outline outline-offset-[-10px] outline-gold sm:p-12 ${className}`}
-        >
-          {children}
-        </div>
-        <Sprig className="-left-3 -top-3 sm:hidden" />
-        <Sprig className="-bottom-3 -right-3 rotate-180 sm:hidden" />
+      <div
+        className={`relative mx-auto flex w-full flex-1 flex-col sm:flex-none ${wide ? "max-w-3xl" : "max-w-xl"}`}
+      >
+        {/* When the card changes size during a navigation (e.g. home → RSVP)
+            these boundaries let the card unfold and the foliage glide along
+            with its corners, instead of everything jumping. */}
+        <ViewTransition update="sprig-move" default="none">
+          <Sprig className="bottom-[calc(100%-40px)] right-[calc(100%-40px)] hidden rotate-180 animate-sprig [animation-delay:200ms] sm:block" />
+        </ViewTransition>
+        <ViewTransition update="sprig-move" default="none">
+          <Sprig className="left-[calc(100%-40px)] top-[calc(100%-40px)] hidden animate-sprig [animation-delay:350ms] sm:block" />
+        </ViewTransition>
+        <ViewTransition update="card-unfold" default="none">
+          <div
+            className={`relative flex flex-1 flex-col border-[3px] border-gold bg-surface px-5 py-20 outline outline-offset-[-10px] outline-gold animate-fade-in sm:p-12 ${className}`}
+          >
+            {children}
+          </div>
+        </ViewTransition>
+        <ViewTransition update="sprig-move" default="none">
+          <Sprig className="-left-3 -top-3 animate-sprig [animation-delay:200ms] sm:hidden" />
+        </ViewTransition>
+        <ViewTransition update="sprig-move" default="none">
+          <Sprig className="-bottom-3 -right-3 rotate-180 animate-sprig [animation-delay:350ms] sm:hidden" />
+        </ViewTransition>
       </div>
     </div>
   );

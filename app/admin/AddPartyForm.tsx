@@ -113,7 +113,7 @@ export default function AddPartyForm({
             </Button>
           )}
 
-          <div className="mt-2 flex justify-end gap-3">
+          <div className="mt-4 flex justify-center gap-3">
             <Button
               type="button"
               variant="secondary"

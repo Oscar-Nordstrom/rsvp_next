@@ -28,8 +28,8 @@ export default function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title}>
-      {message && <p className="mt-1 text-sm text-muted">{message}</p>}
-      <div className="mt-5 flex justify-end gap-3">
+      {message && <p className="mt-3 text-center text-sm text-muted">{message}</p>}
+      <div className="mt-6 flex justify-center gap-3">
         <Button
           type="button"
           variant="secondary"

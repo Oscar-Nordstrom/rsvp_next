@@ -46,7 +46,7 @@ export default function AllergyPicker({
             />
             <span
               className="rounded-full border border-border px-3 py-1.5 text-sm text-muted
-                transition-colors group-hover:border-transparent group-hover:bg-surface-hover
+                transition duration-200 group-hover:border-transparent group-active:scale-95 group-hover:bg-surface-hover
                 peer-checked:border-transparent peer-checked:bg-foreground peer-checked:text-background
                 peer-checked:group-hover:bg-primary-hover
                 peer-disabled:pointer-events-none peer-disabled:opacity-50
@@ -66,7 +66,7 @@ export default function AllergyPicker({
           disabled={disabled}
           maxLength={200}
           autoFocus
-          className="rounded-md border border-border bg-transparent px-3 py-1.5 text-sm"
+          className="animate-fade-up rounded-md border border-border bg-transparent px-3 py-1.5 text-sm"
         />
       )}
     </div>

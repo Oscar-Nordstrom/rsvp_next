@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/admin/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import SubmitButton from "@/app/_components/SubmitButton";
 import AddPartyForm from "./AddPartyForm";
+import FloralFrame from "@/app/_components/FloralCorners";
 import PartyCard from "./PartyCard";
 import {
   addParty,
@@ -53,64 +54,68 @@ export default async function AdminPage() {
   ).length;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-8 px-6 py-16">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-foreground">Guests</h1>
-        <form action={logout}>
-          <SubmitButton variant="ghost">Log out</SubmitButton>
-        </form>
-      </div>
+    <FloralFrame wide>
+      <main className="stagger flex flex-1 flex-col gap-8">
+        <div className="flex items-center justify-between">
+          <h1 className="font-display text-3xl font-semibold text-foreground">
+            Guests
+          </h1>
+          <form action={logout}>
+            <SubmitButton variant="ghost">Log out</SubmitButton>
+          </form>
+        </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="rounded-xl border border-border p-4">
-          <div className="text-2xl font-semibold text-foreground">
-            {parties.length}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="rounded-xl border border-border p-4">
+            <div className="font-display text-3xl font-semibold text-foreground">
+              {parties.length}
+            </div>
+            <div className="text-xs text-subtle">Invites</div>
           </div>
-          <div className="text-xs text-subtle">Invites</div>
-        </div>
-        <div className="rounded-xl border border-border p-4">
-          <div className="text-2xl font-semibold text-foreground">
-            {totalGuests}
+          <div className="rounded-xl border border-border p-4">
+            <div className="font-display text-3xl font-semibold text-foreground">
+              {totalGuests}
+            </div>
+            <div className="text-xs text-subtle">Total guests</div>
           </div>
-          <div className="text-xs text-subtle">Total guests</div>
-        </div>
-        <div className="rounded-xl border border-border p-4">
-          <div className="text-2xl font-semibold text-foreground">
-            {respondedCount}/{parties.length}
+          <div className="rounded-xl border border-border p-4">
+            <div className="font-display text-3xl font-semibold text-foreground">
+              {respondedCount}/{parties.length}
+            </div>
+            <div className="text-xs text-subtle">Responded</div>
           </div>
-          <div className="text-xs text-subtle">Responded</div>
-        </div>
-        <div className="rounded-xl border border-border p-4">
-          <div className="text-2xl font-semibold text-foreground">
-            {attendingCount}
+          <div className="rounded-xl border border-border p-4">
+            <div className="font-display text-3xl font-semibold text-foreground">
+              {attendingCount}
+            </div>
+            <div className="text-xs text-subtle">Attending</div>
           </div>
-          <div className="text-xs text-subtle">Attending</div>
-        </div>
-        <div className="rounded-xl border border-border p-4">
-          <div className="text-2xl font-semibold text-foreground">
-            {notAttendingCount}
+          <div className="rounded-xl border border-border p-4">
+            <div className="font-display text-3xl font-semibold text-foreground">
+              {notAttendingCount}
+            </div>
+            <div className="text-xs text-subtle">Not attending</div>
           </div>
-          <div className="text-xs text-subtle">Not attending</div>
         </div>
-      </div>
 
-      <AddPartyForm
-        action={addParty}
-        existingNames={allGuests.map((guest) => guest.name)}
-      />
+        <AddPartyForm
+          action={addParty}
+          existingNames={allGuests.map((guest) => guest.name)}
+        />
 
-      <ul className="flex flex-col divide-y divide-border">
-        {parties.map((party) => (
-          <PartyCard
-            key={party.id}
-            party={party}
-            updateGuestName={updateGuestName}
-            addGuestToParty={addGuestToParty}
-            deleteGuest={deleteGuest}
-            deleteParty={deleteParty}
-          />
-        ))}
-      </ul>
-    </main>
+        <ul className="flex flex-col divide-y divide-border">
+          {parties.map((party) => (
+            <PartyCard
+              key={party.id}
+              party={party}
+              updateGuestName={updateGuestName}
+              addGuestToParty={addGuestToParty}
+              deleteGuest={deleteGuest}
+              deleteParty={deleteParty}
+            />
+          ))}
+        </ul>
+      </main>
+    </FloralFrame>
   );
 }

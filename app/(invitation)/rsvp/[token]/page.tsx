@@ -5,7 +5,7 @@ import { getPartyByToken } from "@/lib/guests/data";
 import { submitRsvp } from "./actions";
 import RsvpForm from "./RsvpForm";
 import InfoButton from "@/app/_components/InfoButton";
-import FloralFrame from "@/app/_components/FloralCorners";
+import PageTransition from "@/app/_components/PageTransition";
 import { isPlausibleToken } from "@/lib/guests/token";
 import { canAttempt, recordFailure } from "@/lib/rateLimit";
 
@@ -44,8 +44,8 @@ export default async function RsvpPage({
   }
 
   return (
-    <FloralFrame>
-      <main className="flex flex-1 flex-col justify-center gap-8">
+    <PageTransition>
+      <main className="stagger flex flex-1 flex-col justify-center gap-8">
         <div>
           <h1 className="font-display text-3xl font-semibold text-foreground">
             {text.rsvp.greeting(firstName)}
@@ -137,6 +137,6 @@ export default async function RsvpPage({
           </p>
         )}
       </main>
-    </FloralFrame>
+    </PageTransition>
   );
 }

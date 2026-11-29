@@ -63,7 +63,7 @@ export default function PartyCard({
         {party.guests.map((guest) => (
           <li
             key={guest.id}
-            className="flex flex-col gap-1 rounded-lg border border-border p-3"
+            className="flex flex-col gap-1 rounded-xl border border-border p-3 transition-colors hover:bg-surface-hover"
           >
             <div className="flex items-center gap-2">
               <form action={updateGuestName} className="flex flex-1 gap-2">
@@ -108,7 +108,7 @@ export default function PartyCard({
             await addGuestToParty(formData);
             setAddingGuest(false);
           }}
-          className="flex gap-2"
+          className="flex animate-fade-up gap-2"
         >
           <input type="hidden" name="partyId" value={party.id} />
           <input

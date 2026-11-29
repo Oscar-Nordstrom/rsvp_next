@@ -27,7 +27,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   ref,
 ) {
   const classes = [
-    "transition-colors disabled:pointer-events-none disabled:opacity-50",
+    // `transition` (not just colors) so the soft press-in scale animates too.
+    "transition duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
     variantClasses[variant],
     variant === "ghost" ? "text-sm" : sizeClasses[size],
     className,

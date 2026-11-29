@@ -42,10 +42,10 @@ export default function InfoButton({
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen} title={title}>
-        <div className="mt-2 flex flex-col gap-2 text-sm text-muted">
+        <div className="mt-4 flex flex-col gap-2 text-sm text-muted">
           {children}
         </div>
-        <div className="mt-5 flex justify-end">
+        <div className="mt-6 flex justify-center">
           <Button
             type="button"
             variant="secondary"

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { FloralDivider } from "./FloralCorners";
 
 interface DialogProps {
   open: boolean;
@@ -48,9 +49,16 @@ export default function Dialog({
           e.clientY <= rect.bottom;
         if (!inside) dialog.close();
       }}
-      className={`m-auto w-full rounded-2xl border border-border bg-background p-6 text-foreground backdrop:bg-black/40 ${className}`}
+      // Styled like a small printed invitation card: the same gold double
+      // border as the page frame. Open/close animation lives in globals.css.
+      className={`modal m-auto w-full border-[3px] border-gold bg-surface p-7 text-foreground shadow-2xl shadow-foreground/15 outline outline-offset-[-9px] outline-gold ${className}`}
     >
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="text-center font-display text-2xl font-semibold">
+        {title}
+      </h2>
+      <div className="mt-2">
+        <FloralDivider />
+      </div>
       {children}
     </dialog>
   );

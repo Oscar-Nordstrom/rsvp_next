@@ -21,7 +21,7 @@ export default function Error({
 
   return (
     <FloralFrame>
-      <main className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
+      <main className="stagger flex flex-1 flex-col items-center justify-center gap-6 text-center">
         <div>
           <h1 className="font-display text-3xl font-semibold text-foreground">
             {text.error.title}
