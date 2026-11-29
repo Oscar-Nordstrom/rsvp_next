@@ -2,18 +2,21 @@
 
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-// Invite codes are only ever letters and digits. Rejecting anything else up
-// front matters because `ilike` treats `%` and `_` (and PostgREST's `*`) as
-// wildcards — without this, typing e.g. "A%" would match, and open, some
-// other party's invite.
-const TOKEN_PATTERN = /^[0-9A-Za-z]{1,32}$/;
+import { isPlausibleToken } from "@/lib/guests/token";
+import { canAttempt, recordFailure } from "@/lib/rateLimit";
 
 export async function findRsvp(formData: FormData) {
   const token = formData.get("token");
   const trimmed = typeof token === "string" ? token.trim() : "";
 
-  if (!trimmed || !TOKEN_PATTERN.test(trimmed)) {
+  if (!(await canAttempt("invite"))) {
+    redirect("/?error=2");
+  }
+
+  // Validated before `ilike`, which would otherwise treat `%`/`_`/`*` as
+  // wildcards and match someone else's code.
+  if (!trimmed || !isPlausibleToken(trimmed)) {
+    await recordFailure("invite");
     redirect("/?error=1");
   }
 
@@ -29,6 +32,7 @@ export async function findRsvp(formData: FormData) {
   }
 
   if (!party) {
+    await recordFailure("invite");
     redirect("/?error=1");
   }
 

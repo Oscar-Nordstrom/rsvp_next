@@ -12,3 +12,11 @@ export function generateGuestToken() {
   }
   return token;
 }
+
+// Anything a guest could legitimately type or have in their link: letters
+// and digits only. Checked before touching the database — both to skip
+// pointless queries and because `ilike` would treat `%`, `_` (and
+// PostgREST's `*`) as wildcards, letting e.g. "A%" open someone else's invite.
+export function isPlausibleToken(value: string) {
+  return /^[0-9A-Za-z]{1,32}$/.test(value);
+}

@@ -32,9 +32,11 @@ export default function RsvpForm({
   const [transport, setTransport] = useState<boolean | null>(defaultTransport);
   const [noteLength, setNoteLength] = useState(defaultNote?.length ?? 0);
 
-  const everyoneAnswered = guests.every(
-    (guest) => attendingById[guest.id] !== null,
-  );
+  // `every` is true for an empty list, so guard against a party whose
+  // guests were all removed (the server would reject that submit anyway).
+  const everyoneAnswered =
+    guests.length > 0 &&
+    guests.every((guest) => attendingById[guest.id] != null);
 
   return (
     <form action={action} className="flex flex-col gap-5">

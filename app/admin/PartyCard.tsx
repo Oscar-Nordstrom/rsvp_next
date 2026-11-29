@@ -72,6 +72,7 @@ export default function PartyCard({
                   type="text"
                   name="name"
                   defaultValue={guest.name}
+                  required
                   className="flex-1 rounded-md border border-border bg-transparent px-3 py-1.5 text-sm"
                 />
                 <SubmitButton variant="secondary" size="sm">

@@ -35,9 +35,18 @@ export default function Dialog({
       ref={dialogRef}
       onClose={() => onOpenChange(false)}
       onClick={(e) => {
-        if (e.target === dialogRef.current) {
-          dialogRef.current?.close();
-        }
+        // A click on the backdrop *and* a click on the dialog's own padding
+        // both report the <dialog> as their target, so check the position
+        // too — otherwise clicking near an edge inside the box closes it.
+        const dialog = dialogRef.current;
+        if (!dialog || e.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom;
+        if (!inside) dialog.close();
       }}
       className={`m-auto w-full rounded-2xl border border-border bg-background p-6 text-foreground backdrop:bg-black/40 ${className}`}
     >

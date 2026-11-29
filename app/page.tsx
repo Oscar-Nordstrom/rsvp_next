@@ -36,7 +36,7 @@ export default async function Home({
           <SubmitButton>{text.home.submit}</SubmitButton>
           {error && (
             <p className="text-sm text-danger">
-              {text.home.notFound}
+              {error === "2" ? text.home.tooManyAttempts : text.home.notFound}
             </p>
           )}
         </form>

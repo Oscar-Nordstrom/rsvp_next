@@ -58,6 +58,7 @@ export const text = {
     codePlaceholder: "Din kod",
     submit: "Hitta min inbjudan",
     notFound: "Vi kunde inte hitta någon inbjudan med den koden.",
+    tooManyAttempts: "För många försök. Vänta en stund och försök igen.",
   },
   rsvp: {
     greeting: (name: string) => `Hej ${name}!`,
@@ -84,6 +85,11 @@ export const text = {
       "Svarsperioden har stängt. Kontakta oss direkt om du behöver ändra ditt svar.",
     lockedNoAnswer:
       "Svarsperioden har stängt. Kontakta oss direkt om du behöver svara.",
+  },
+  notFound: {
+    title: "Sidan hittades inte",
+    message: "Kontrollera länken eller ange din kod på startsidan.",
+    home: "Till startsidan",
   },
   error: {
     title: "Något gick fel",

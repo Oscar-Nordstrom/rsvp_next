@@ -53,7 +53,10 @@ export default function GuestRsvpField({
         </Button>
       </div>
 
-      {attending === true && (
+      {/* Hidden rather than unmounted while "not attending" is picked, so
+          toggling the answer back doesn't throw away allergy choices the
+          guest just made. (The server ignores allergies for non-attendees.) */}
+      <div hidden={attending !== true}>
         <AllergyPicker
           name={`allergyTags__${guest.id}`}
           otherFieldName={`allergyOther__${guest.id}`}
@@ -61,7 +64,7 @@ export default function GuestRsvpField({
           defaultOtherValue={guest.allergy_note}
           disabled={locked}
         />
-      )}
+      </div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -13,6 +14,10 @@ import {
   updateGuestName,
 } from "./actions";
 import type { Party } from "@/lib/types";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminPage() {
   if (!(await isAdmin())) {

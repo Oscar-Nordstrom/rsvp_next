@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { weddingDetails, isRsvpLocked, DeadlineSentence, text } from "@/lib/wedding";
 import { getPartyByToken } from "@/lib/guests/data";
@@ -5,6 +6,13 @@ import { submitRsvp } from "./actions";
 import RsvpForm from "./RsvpForm";
 import InfoButton from "@/app/_components/InfoButton";
 import FloralFrame from "@/app/_components/FloralCorners";
+import { isPlausibleToken } from "@/lib/guests/token";
+import { canAttempt, recordFailure } from "@/lib/rateLimit";
+
+// Personal invite pages (names, answers) must never end up in search results.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function RsvpPage({
   params,
@@ -12,9 +20,17 @@ export default async function RsvpPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+
+  // The URL is just as good a way to guess codes as the form on the home
+  // page, so it shares the same limit on wrong codes.
+  if (!isPlausibleToken(token) || !(await canAttempt("invite"))) {
+    notFound();
+  }
+
   const party = await getPartyByToken(token);
 
   if (!party) {
+    await recordFailure("invite");
     notFound();
   }
 

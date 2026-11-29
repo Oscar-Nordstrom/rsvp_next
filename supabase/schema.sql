@@ -41,6 +41,104 @@ create index if not exists guests_party_id_idx on guests(party_id);
 alter table parties enable row level security;
 alter table guests enable row level security;
 
+-- ---------------------------------------------------------------------------
+-- Production hardening. Safe to run on a live database at any time (every
+-- statement is idempotent and touches no existing rows). The app keeps
+-- working without these, but falls back to less safe behaviour and logs an
+-- error until they exist.
+-- ---------------------------------------------------------------------------
+
+-- Saves a whole party's RSVP in one transaction. `for update` locks the party
+-- row, so when two people in the same party submit at the same moment their
+-- saves run one after the other instead of interleaving into a mix of both
+-- answers. Only guests that belong to this party are ever touched.
+create or replace function submit_rsvp(
+  p_token text,
+  p_guests jsonb,
+  p_note text,
+  p_transport boolean
+) returns boolean
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_party_id uuid;
+begin
+  select id into v_party_id from parties where token = p_token for update;
+  if v_party_id is null then
+    return false;
+  end if;
+
+  update guests g
+  set attending = (x ->> 'attending')::boolean,
+      allergy_tags = array(select jsonb_array_elements_text(x -> 'allergy_tags')),
+      allergy_note = x ->> 'allergy_note'
+  from jsonb_array_elements(p_guests) as x
+  where g.id = (x ->> 'id')::uuid
+    and g.party_id = v_party_id;
+
+  update parties
+  set note = p_note,
+      transport = p_transport,
+      responded_at = now()
+  where id = v_party_id;
+
+  return true;
+end;
+$$;
+
+-- Fixed-window rate limiter used to slow down guessing of invite codes and
+-- the admin password. Returns true while `p_key` is still under `p_max` hits
+-- in the current window. With `p_increment` false it only checks.
+create table if not exists rate_limits (
+  key text primary key,
+  window_start timestamptz not null,
+  count integer not null
+);
+alter table rate_limits enable row level security;
+
+create or replace function rate_limit(
+  p_key text,
+  p_max integer,
+  p_window_seconds integer,
+  p_increment boolean
+) returns boolean
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_window interval := make_interval(secs => p_window_seconds);
+  v_count integer;
+begin
+  if not p_increment then
+    select count into v_count from rate_limits
+    where key = p_key and window_start > now() - v_window;
+    return coalesce(v_count, 0) < p_max;
+  end if;
+
+  insert into rate_limits as r (key, window_start, count)
+  values (p_key, now(), 1)
+  on conflict (key) do update
+  set count = case when r.window_start <= now() - v_window then 1 else r.count + 1 end,
+      window_start = case when r.window_start <= now() - v_window then now() else r.window_start end
+  returning count into v_count;
+
+  -- Occasionally sweep out stale entries so the table stays tiny.
+  if random() < 0.01 then
+    delete from rate_limits where window_start < now() - interval '1 day';
+  end if;
+
+  return v_count <= p_max;
+end;
+$$;
+
+-- Postgres lets everyone execute new functions by default, and Supabase
+-- exposes them over its public API — restrict both to the server's key.
+revoke execute on function submit_rsvp(text, jsonb, text, boolean) from public, anon, authenticated;
+revoke execute on function rate_limit(text, integer, integer, boolean) from public, anon, authenticated;
+grant execute on function submit_rsvp(text, jsonb, text, boolean) to service_role;
+grant execute on function rate_limit(text, integer, integer, boolean) to service_role;
+
 -- Add parties (and their guests) from the /admin page rather than here — it
 -- generates each party's short, easy-to-remember invite code for you. Their
 -- link is: https://your-site.example.com/rsvp/<token>

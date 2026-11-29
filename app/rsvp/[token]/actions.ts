@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isRsvpLocked } from "@/lib/wedding";
 import { ALLERGY_OTHER_TAG, ALLERGY_TAGS, type AllergyTag } from "@/lib/types";
+import { isPlausibleToken } from "@/lib/guests/token";
+import { canAttempt, recordFailure } from "@/lib/rateLimit";
 
 // Mirror the form's `maxLength`s so a crafted request can't store
 // arbitrarily large text.
@@ -30,11 +32,17 @@ export async function submitRsvp(formData: FormData) {
   const transportRaw = formData.get("transport");
   const guestIds = formData.get("guestIds");
 
-  if (typeof token !== "string" || !token) {
+  if (typeof token !== "string" || !isPlausibleToken(token)) {
     throw new Error("Missing RSVP token");
   }
   if (typeof guestIds !== "string") {
     throw new Error("Missing guest list");
+  }
+
+  // Submitting is another way to probe for valid codes, so it shares the
+  // wrong-code limit with the lookup form and the RSVP page.
+  if (!(await canAttempt("invite"))) {
+    throw new Error("Too many attempts");
   }
 
   const supabase = createSupabaseServerClient();
@@ -54,6 +62,7 @@ export async function submitRsvp(formData: FormData) {
     throw new Error(partyLookupError.message);
   }
   if (!party) {
+    await recordFailure("invite");
     throw new Error("Could not find that invite");
   }
 
@@ -98,14 +107,59 @@ export async function submitRsvp(formData: FormData) {
     };
   });
 
+  const partyFields = {
+    note: cleanText(note, MAX_NOTE_LENGTH),
+    transport:
+      transportRaw === "true" ? true : transportRaw === "false" ? false : null,
+  };
+
+  // One transaction that locks the party row (see `submit_rsvp` in
+  // supabase/schema.sql): if two people in the same party submit at once,
+  // their saves run one after another instead of mixing both answers, and
+  // a failure can't leave a half-saved RSVP behind.
+  const { data: saved, error: rpcError } = await supabase.rpc("submit_rsvp", {
+    p_token: token,
+    p_guests: guestUpdates,
+    p_note: partyFields.note,
+    p_transport: partyFields.transport,
+  });
+
+  if (rpcError?.code === "PGRST202") {
+    console.error(
+      "submit_rsvp function missing: run supabase/schema.sql. Falling back to non-atomic save.",
+    );
+    await saveWithoutTransaction(supabase, party.id, guestUpdates, partyFields);
+  } else if (rpcError) {
+    throw new Error(rpcError.message);
+  } else if (saved !== true) {
+    // The party was deleted between the lookup above and the save.
+    throw new Error("Could not find that invite");
+  }
+
+  revalidatePath(`/rsvp/${token}`);
+}
+
+// Pre-migration fallback: the same writes as `submit_rsvp`, but as separate
+// requests with no transaction or lock.
+async function saveWithoutTransaction(
+  supabase: ReturnType<typeof createSupabaseServerClient>,
+  partyId: string,
+  guestUpdates: {
+    id: string;
+    attending: boolean;
+    allergy_tags: AllergyTag[];
+    allergy_note: string | null;
+  }[],
+  partyFields: { note: string | null; transport: boolean | null },
+) {
   // Plain per-guest updates rather than upsert: these guest rows always
-  // already exist (we only ever touch ids from `ownGuestIds` above), and
+  // already exist (we only ever touch ids that belong to this party), and
   // upsert's INSERT ... ON CONFLICT DO UPDATE still validates NOT NULL
   // constraints (like `party_id`) on the full candidate row before it even
   // checks for a conflict, which we don't want to have to carry here.
   const results = await Promise.all(
     guestUpdates.map(({ id, ...fields }) =>
-      supabase.from("guests").update(fields).eq("id", id),
+      supabase.from("guests").update(fields).eq("id", id).eq("party_id", partyId),
     ),
   );
 
@@ -116,17 +170,10 @@ export async function submitRsvp(formData: FormData) {
 
   const { error: partyError } = await supabase
     .from("parties")
-    .update({
-      note: cleanText(note, MAX_NOTE_LENGTH),
-      transport:
-        transportRaw === "true" ? true : transportRaw === "false" ? false : null,
-      responded_at: new Date().toISOString(),
-    })
-    .eq("id", party.id);
+    .update({ ...partyFields, responded_at: new Date().toISOString() })
+    .eq("id", partyId);
 
   if (partyError) {
     throw new Error(partyError.message);
   }
-
-  revalidatePath(`/rsvp/${token}`);
 }
