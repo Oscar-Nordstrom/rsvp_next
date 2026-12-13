@@ -5,7 +5,7 @@
 // stängs automatiskt vid midnatt svensk tid (sommar- och vintertid hanteras
 // av sig själv). Datumet på sidan och i alla texter uppdateras automatiskt.
 // ============================================================================
-export const RSVP_LAST_DAY = "2027-04-15";
+export const RSVP_LAST_DAY = "2027-04-16";
 
 const TIME_ZONE = "Europe/Stockholm";
 
