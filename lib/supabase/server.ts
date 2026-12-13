@@ -3,21 +3,21 @@ import { createClient } from "@supabase/supabase-js";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-// Uses the service role key, so this must never be imported from a Client
-// Component. Guest identity is the per-guest `token`, not Supabase Auth, so
+// Uses the Supabase secret key (sb_secret_...), so this must never be imported
+// from a Client Component. Guest identity is the per-guest `token`, not Supabase Auth, so
 // RLS is left locked down (no policies) and only this server-side client
 // (which bypasses RLS) can read or write the table.
 export function createSupabaseServerClient() {
   const url = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
 
-  if (!url || !serviceRoleKey) {
+  if (!url || !secretKey) {
     throw new Error(
-      "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables"
+      "Missing SUPABASE_URL or SUPABASE_SECRET_KEY environment variables"
     );
   }
 
-  return createClient(url, serviceRoleKey, {
+  return createClient(url, secretKey, {
     auth: { persistSession: false },
     global: {
       // Fail fast instead of leaving a guest's request hanging if Supabase
