@@ -1,0 +1,28 @@
+name: Keep Supabase alive
+
+on:
+  schedule:
+    # Every 3 days at 09:00 UTC (free-tier projects pause after 7 days of inactivity)
+    - cron: "0 9 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          # A real database query via PostgREST. Reads the dummy keep_alive table (see supabase/schema.sql).
+          status=$(curl -sS -o response.json -w "%{http_code}" \
+            --retry 3 --retry-delay 10 \
+            "${SUPABASE_URL%/}/rest/v1/keep_alive?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}")
+          echo "HTTP status: $status"
+          if [ "$status" -ne 200 ]; then
+            cat response.json
+            exit 1
+          fi

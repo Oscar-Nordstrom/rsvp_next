@@ -139,6 +139,27 @@ revoke execute on function rate_limit(text, integer, integer, boolean) from publ
 grant execute on function submit_rsvp(text, jsonb, text, boolean) to service_role;
 grant execute on function rate_limit(text, integer, integer, boolean) to service_role;
 
+-- ---------------------------------------------------------------------------
+-- Keep-alive. Free Supabase projects pause after a week without activity; the
+-- GitHub workflow in .github/workflows/keep_alive.yml reads this table every
+-- few days with the publishable key. It holds one dummy row and nothing else,
+-- so the ping never touches real data. Safe to run on a live database.
+-- ---------------------------------------------------------------------------
+create table if not exists keep_alive (
+  id integer primary key,
+  note text not null
+);
+insert into keep_alive (id, note) values (1, 'ping')
+on conflict (id) do nothing;
+
+-- Read-only for the publishable (anon) key; no writes allowed.
+alter table keep_alive enable row level security;
+revoke all on keep_alive from anon, authenticated;
+grant select on keep_alive to anon;
+drop policy if exists "keep_alive is readable" on keep_alive;
+create policy "keep_alive is readable" on keep_alive
+  for select to anon using (true);
+
 -- Add parties (and their guests) from the /admin page rather than here — it
 -- generates each party's short, easy-to-remember invite code for you. Their
 -- link is: https://your-site.example.com/rsvp/<token>
