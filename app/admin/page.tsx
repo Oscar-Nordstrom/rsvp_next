@@ -13,8 +13,9 @@ import {
   deleteParty,
   logout,
   updateGuestName,
+  updatePartyName,
 } from "./actions";
-import type { Party } from "@/lib/types";
+import type { AdminParty } from "@/lib/types";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -29,7 +30,7 @@ export default async function AdminPage() {
   const { data, error } = await supabase
     .from("parties")
     .select(
-      "id, token, note, transport, responded_at, guests(id, name, attending, allergy_tags, allergy_note)",
+      "id, name, token, note, transport, responded_at, guests(id, name, attending, allergy_tags, allergy_note)",
     )
     .order("created_at", { ascending: true })
     .order("id", { ascending: true })
@@ -43,7 +44,7 @@ export default async function AdminPage() {
     throw new Error(error.message);
   }
 
-  const parties = (data ?? []) as Party[];
+  const parties = (data ?? []) as AdminParty[];
   const allGuests = parties.flatMap((party) => party.guests);
 
   const totalGuests = allGuests.length;
@@ -108,6 +109,7 @@ export default async function AdminPage() {
             <PartyCard
               key={party.id}
               party={party}
+              updatePartyName={updatePartyName}
               updateGuestName={updateGuestName}
               addGuestToParty={addGuestToParty}
               deleteGuest={deleteGuest}

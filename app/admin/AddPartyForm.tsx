@@ -5,6 +5,7 @@ import Button from "@/app/_components/Button";
 import SubmitButton from "@/app/_components/SubmitButton";
 import Dialog from "@/app/_components/Dialog";
 import { MAX_PARTY_SIZE } from "@/lib/guests/party";
+import { MAX_PARTY_NAME_LENGTH } from "@/lib/types";
 
 interface AddPartyFormProps {
   action: (formData: FormData) => void;
@@ -50,6 +51,18 @@ export default function AddPartyForm({
           }}
           className="mt-4 flex flex-col gap-3"
         >
+          <label className="flex flex-col gap-1 text-xs text-subtle">
+            Party name (optional, only shown here)
+            <input
+              type="text"
+              name="partyName"
+              placeholder="e.g. Anna's family"
+              autoFocus
+              maxLength={MAX_PARTY_NAME_LENGTH}
+              className="rounded-md border border-border bg-transparent px-3 py-2 text-sm text-foreground"
+            />
+          </label>
+
           <div className="flex flex-col gap-2">
             {names.map((name, index) => {
               const isDuplicate =
@@ -64,8 +77,7 @@ export default function AddPartyForm({
                       name="names"
                       placeholder="Guest name"
                       required
-                      autoFocus={index === 0}
-                      value={name}
+                                            value={name}
                       onChange={(e) =>
                         setNames((current) =>
                           current.map((n, i) =>

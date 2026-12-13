@@ -24,6 +24,11 @@ create table if not exists parties (
 -- this script before `transport` was added) — it won't touch existing rows.
 alter table parties add column if not exists transport boolean;
 
+-- Admin-only label for a party (e.g. "Anna's family"). Never selected by the
+-- guest-facing RSVP page, so guests can't see it. Safe to run on a live
+-- database — existing parties just get no name.
+alter table parties add column if not exists name text;
+
 create table if not exists guests (
   id uuid primary key default gen_random_uuid(),
   party_id uuid not null references parties(id) on delete cascade,

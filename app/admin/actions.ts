@@ -6,11 +6,23 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { destroyAdminSession, isAdmin } from "@/lib/admin/auth";
 import { generateGuestToken } from "@/lib/guests/token";
 import { MAX_PARTY_SIZE } from "@/lib/guests/party";
+import { MAX_PARTY_NAME_LENGTH } from "@/lib/types";
 
 async function requireAdmin() {
   if (!(await isAdmin())) {
     redirect("/admin/login");
   }
+}
+
+// Party names are optional: blank means "no name" (stored as null).
+function parsePartyName(value: FormDataEntryValue | null): string | null {
+  const name = typeof value === "string" ? value.trim() : "";
+  if (name.length > MAX_PARTY_NAME_LENGTH) {
+    throw new Error(
+      `A party name can be at most ${MAX_PARTY_NAME_LENGTH} characters`,
+    );
+  }
+  return name || null;
 }
 
 export async function addParty(formData: FormData) {
@@ -21,6 +33,7 @@ export async function addParty(formData: FormData) {
     .filter((value): value is string => typeof value === "string")
     .map((name) => name.trim())
     .filter(Boolean);
+  const partyName = parsePartyName(formData.get("partyName"));
 
   if (names.length === 0) {
     throw new Error("At least one guest name is required");
@@ -36,7 +49,7 @@ export async function addParty(formData: FormData) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const { data: party, error } = await supabase
       .from("parties")
-      .insert({ token: generateGuestToken() })
+      .insert({ token: generateGuestToken(), name: partyName })
       .select("id")
       .single();
 
@@ -89,6 +102,28 @@ export async function updateGuestName(formData: FormData) {
   const { error } = await supabase
     .from("guests")
     .update({ name: name.trim() })
+    .eq("id", id);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  revalidatePath("/admin");
+}
+
+export async function updatePartyName(formData: FormData) {
+  await requireAdmin();
+
+  const id = formData.get("id");
+  if (typeof id !== "string" || !id) {
+    throw new Error("Missing party id");
+  }
+  const name = parsePartyName(formData.get("name"));
+
+  const supabase = createSupabaseServerClient();
+  const { error } = await supabase
+    .from("parties")
+    .update({ name })
     .eq("id", id);
 
   if (error) {

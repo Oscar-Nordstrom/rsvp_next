@@ -28,3 +28,11 @@ export interface Party {
   responded_at: string | null;
   guests: Guest[];
 }
+
+// Only the admin view loads `name` — the guest-facing queries never select it,
+// so keep it off `Party` to make leaking it to guests a type error.
+export interface AdminParty extends Party {
+  name: string | null;
+}
+
+export const MAX_PARTY_NAME_LENGTH = 100;
